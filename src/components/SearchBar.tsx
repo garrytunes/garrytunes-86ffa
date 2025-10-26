@@ -3,18 +3,73 @@ import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
-const SearchBar = () => {
+interface SearchBarProps {
+  onSearch: (results: any[], query?: string) => void;
+  onSearchStart?: () => void;
+}
+
+const SearchBar = ({ onSearch, onSearchStart }: SearchBarProps) => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [isSearching, setIsSearching] = useState(false);
 
-  const handleSearch = (e: React.FormEvent) => {
+  const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
+    
+    if (!searchQuery.trim()) {
       toast({
-        title: "Searching...",
-        description: `Looking for "${searchQuery}"`,
+        title: "Empty search",
+        description: "Please enter a song, artist, or album name",
+        variant: "destructive",
       });
-      // Search functionality will be implemented with backend
+      return;
+    }
+
+    setIsSearching(true);
+    onSearchStart?.();
+
+    try {
+      console.log('Searching for:', searchQuery);
+      
+      const { data, error } = await supabase.functions.invoke('youtube-search', {
+        body: { query: searchQuery },
+      });
+
+      if (error) {
+        console.error('Search error:', error);
+        toast({
+          title: "Search failed",
+          description: error.message || "Failed to search for music",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      console.log('Search results:', data);
+
+      if (data.results && data.results.length > 0) {
+        onSearch(data.results, searchQuery);
+        toast({
+          title: "Search complete",
+          description: `Found ${data.results.length} results for "${searchQuery}"`,
+        });
+      } else {
+        onSearch([], searchQuery);
+        toast({
+          title: "No results",
+          description: `No music found for "${searchQuery}"`,
+        });
+      }
+    } catch (error: any) {
+      console.error('Search exception:', error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSearching(false);
     }
   };
 
@@ -28,15 +83,17 @@ const SearchBar = () => {
             placeholder="Search for any song, artist, or album..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            disabled={isSearching}
             className="border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 text-base"
           />
         </div>
         <Button 
           type="submit"
           size="lg"
+          disabled={isSearching}
           className="rounded-full gradient-primary text-white font-semibold px-8 hover:opacity-90 transition-smooth"
         >
-          Search
+          {isSearching ? "Searching..." : "Search"}
         </Button>
       </div>
     </form>

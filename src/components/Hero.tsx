@@ -1,7 +1,12 @@
 import { Music2 } from "lucide-react";
 import SearchBar from "./SearchBar";
 
-const Hero = () => {
+interface HeroProps {
+  onSearch: (results: any[]) => void;
+  onSearchStart?: () => void;
+}
+
+const Hero = ({ onSearch, onSearchStart }: HeroProps) => {
   return (
     <section className="relative min-h-[70vh] flex items-center justify-center overflow-hidden gradient-hero">
       {/* Animated background elements */}
@@ -28,7 +33,7 @@ const Hero = () => {
           Discover and download your favorite music from around the world. Fast, easy, and free.
         </p>
 
-        <SearchBar />
+        <SearchBar onSearch={onSearch} onSearchStart={onSearchStart} />
       </div>
     </section>
   );
