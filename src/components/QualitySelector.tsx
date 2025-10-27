@@ -28,7 +28,12 @@ const QualitySelector = ({ isOpen, onClose, qualityOptions, onSelectQuality, tit
             <FileVideo className="w-5 h-5 text-primary" />
             Select Video Quality
           </DialogTitle>
-          <DialogDescription className="line-clamp-1">{title}</DialogDescription>
+          <DialogDescription className="line-clamp-1 mt-2">
+            {title}
+          </DialogDescription>
+          <p className="text-sm text-muted-foreground mt-2">
+            Choose your preferred quality. Higher quality = larger file size.
+          </p>
         </DialogHeader>
         
         <ScrollArea className="max-h-[400px] pr-4">

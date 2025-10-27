@@ -34,6 +34,11 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
 
     setIsDownloading(true);
     
+    toast({
+      title: "Preparing download...",
+      description: "Opening MP3 converter",
+    });
+    
     try {
       const { data, error } = await supabase.functions.invoke('youtube-download-mp3', {
         body: { videoId, title },
@@ -41,30 +46,25 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
 
       if (error) {
         console.error('Download error:', error);
-        toast({
-          title: "Download failed",
-          description: "Opening download page in new tab",
-          variant: "destructive",
-        });
-        window.open(`https://www.y2mate.com/youtube/${videoId}`, '_blank');
-        return;
+        throw error;
       }
 
-      console.log('Download response:', data);
+      console.log('MP3 converter response:', data);
 
-      if (data.downloadUrl) {
-        window.open(data.downloadUrl, '_blank');
+      if (data.recommendedConverter) {
+        window.open(data.recommendedConverter.url, '_blank');
         toast({
-          title: "Opening download page",
-          description: "Select MP3 format and quality to download",
+          title: "Download page opened",
+          description: "Select MP3 format and quality (128kbps or 320kbps recommended)",
         });
       }
     } catch (error: any) {
       console.error('Download exception:', error);
-      window.open(`https://www.y2mate.com/youtube/${videoId}`, '_blank');
+      // Fallback to direct converter URL
+      window.open(`https://ytmp3.nu/youtube-to-mp3/?url=https://www.youtube.com/watch?v=${videoId}`, '_blank');
       toast({
-        title: "Opening download page",
-        description: "Select MP3 format to download audio",
+        title: "Download page opened",
+        description: "Click 'Convert' to download MP3",
       });
     } finally {
       setIsDownloading(false);
@@ -83,6 +83,11 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
 
     setIsDownloading(true);
     
+    toast({
+      title: "Loading quality options...",
+      description: "Please wait",
+    });
+    
     try {
       const { data, error } = await supabase.functions.invoke('youtube-download-mp4', {
         body: { videoId, title },
@@ -90,23 +95,24 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
 
       if (error) {
         console.error('Quality fetch error:', error);
-        toast({
-          title: "Error",
-          description: "Failed to fetch quality options",
-          variant: "destructive",
-        });
-        return;
+        throw error;
       }
 
       console.log('Quality options:', data);
       setQualityOptions(data.qualityOptions || []);
       setIsQualitySelectorOpen(true);
+      
+      toast({
+        title: "Select quality",
+        description: "Choose your preferred video quality",
+      });
     } catch (error: any) {
       console.error('Quality fetch exception:', error);
+      // Fallback to direct download page
+      window.open(`https://www.y2mate.com/youtube/${videoId}`, '_blank');
       toast({
-        title: "Error",
-        description: "An unexpected error occurred",
-        variant: "destructive",
+        title: "Download page opened",
+        description: "Select MP4 format and quality to download",
       });
     } finally {
       setIsDownloading(false);
@@ -116,9 +122,14 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
   const handleQualitySelect = (quality: string) => {
     const downloadUrl = `https://www.y2mate.com/youtube/${videoId}`;
     window.open(downloadUrl, '_blank');
+    
+    const qualityInfo = qualityOptions.find(q => q.value === quality);
+    const sizeInfo = qualityInfo ? ` (${qualityInfo.estimatedSize})` : '';
+    
     toast({
-      title: "Opening download page",
-      description: `Select ${quality}p MP4 to download video`,
+      title: "Download page opened",
+      description: `Select ${quality}p MP4 format to download${sizeInfo}`,
+      duration: 5000,
     });
   };
 

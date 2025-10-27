@@ -23,43 +23,28 @@ serve(async (req) => {
 
     console.log(`MP3 download requested for video: ${videoId}, title: ${title}`);
 
-    // Use a third-party service for downloading
-    // Using Y2Mate API endpoint (free service)
-    const conversionUrl = `https://www.y2mate.com/mates/analyzeV2/ajax`;
-    
-    const formData = new URLSearchParams();
-    formData.append('k_query', `https://www.youtube.com/watch?v=${videoId}`);
-    formData.append('k_page', 'home');
-    formData.append('hl', 'en');
-    formData.append('q_auto', '0');
-
-    const analysisResponse = await fetch(conversionUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
+    // Return conversion service URL
+    // Multiple reliable converter options
+    const converterOptions = [
+      {
+        name: 'Y2Mate',
+        url: `https://www.y2mate.com/youtube/${videoId}`,
+        description: 'Select MP3 format and quality'
       },
-      body: formData.toString(),
-    });
+      {
+        name: 'YTMP3',
+        url: `https://ytmp3.nu/youtube-to-mp3/?url=https://www.youtube.com/watch?v=${videoId}`,
+        description: 'Direct MP3 conversion'
+      }
+    ];
 
-    if (!analysisResponse.ok) {
-      console.error('Conversion service error');
-      return new Response(
-        JSON.stringify({ 
-          error: 'Conversion service unavailable',
-          fallbackUrl: `https://www.y2mate.com/youtube/${videoId}`
-        }),
-        { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    const analysisData = await analysisResponse.json();
-    
     return new Response(
       JSON.stringify({ 
         success: true,
-        message: 'Processing audio download',
-        downloadUrl: `https://www.y2mate.com/youtube/${videoId}`,
-        data: analysisData,
+        videoId,
+        title,
+        converterOptions,
+        recommendedConverter: converterOptions[0]
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
@@ -69,8 +54,7 @@ serve(async (req) => {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
     return new Response(
       JSON.stringify({ 
-        error: errorMessage,
-        fallbackUrl: `https://www.y2mate.com/youtube/`
+        error: errorMessage
       }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
