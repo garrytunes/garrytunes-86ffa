@@ -1,46 +1,46 @@
 import { Flame } from "lucide-react";
 import SongCard from "./SongCard";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "@/hooks/use-toast";
 
 const TrendingSection = () => {
-  // Mock trending songs data
-  const trendingSongs = [
-    {
-      title: "Blinding Lights",
-      artist: "The Weeknd",
-      thumbnail: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&h=400&fit=crop",
-      duration: "3:20",
-    },
-    {
-      title: "Shape of You",
-      artist: "Ed Sheeran",
-      thumbnail: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&h=400&fit=crop",
-      duration: "3:53",
-    },
-    {
-      title: "Levitating",
-      artist: "Dua Lipa",
-      thumbnail: "https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=400&h=400&fit=crop",
-      duration: "3:23",
-    },
-    {
-      title: "Stay",
-      artist: "The Kid LAROI & Justin Bieber",
-      thumbnail: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&h=400&fit=crop",
-      duration: "2:21",
-    },
-    {
-      title: "Good 4 U",
-      artist: "Olivia Rodrigo",
-      thumbnail: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&h=400&fit=crop",
-      duration: "2:58",
-    },
-    {
-      title: "Peaches",
-      artist: "Justin Bieber ft. Daniel Caesar",
-      thumbnail: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=400&h=400&fit=crop",
-      duration: "3:18",
-    },
-  ];
+  const [trendingSongs, setTrendingSongs] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    fetchTrendingSongs();
+  }, []);
+
+  const fetchTrendingSongs = async () => {
+    try {
+      setIsLoading(true);
+      const { data, error } = await supabase.functions.invoke('youtube-trending');
+
+      if (error) {
+        console.error('Failed to fetch trending songs:', error);
+        toast({
+          title: "Error",
+          description: "Failed to load trending songs",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (data?.results) {
+        setTrendingSongs(data.results);
+      }
+    } catch (error) {
+      console.error('Exception fetching trending songs:', error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <section className="py-16 px-4 bg-background">
@@ -50,13 +50,29 @@ const TrendingSection = () => {
           <h2 className="text-3xl md:text-4xl font-bold">Trending Now</h2>
         </div>
         
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-6">
-          {trendingSongs.map((song, index) => (
-            <div key={index} className="animate-fade-in" style={{ animationDelay: `${index * 0.1}s` }}>
-              <SongCard {...song} />
-            </div>
-          ))}
-        </div>
+        {isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-6">
+            {[...Array(12)].map((_, index) => (
+              <div key={index} className="animate-pulse">
+                <div className="bg-muted aspect-square rounded-lg mb-4"></div>
+                <div className="bg-muted h-4 rounded mb-2"></div>
+                <div className="bg-muted h-3 rounded w-3/4"></div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-6">
+            {trendingSongs.map((song, index) => (
+              <div 
+                key={song.id} 
+                className="animate-fade-in" 
+                style={{ animationDelay: `${index * 0.1}s` }}
+              >
+                <SongCard {...song} />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

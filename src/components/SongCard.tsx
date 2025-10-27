@@ -1,9 +1,11 @@
-import { Download, Play, Share2 } from "lucide-react";
+import { Download, Play, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
+import VideoPlayer from "./VideoPlayer";
+import QualitySelector from "./QualitySelector";
 
 interface SongCardProps {
   id?: string;
@@ -16,8 +18,11 @@ interface SongCardProps {
 
 const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardProps) => {
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isPlayerOpen, setIsPlayerOpen] = useState(false);
+  const [isQualitySelectorOpen, setIsQualitySelectorOpen] = useState(false);
+  const [qualityOptions, setQualityOptions] = useState<any[]>([]);
 
-  const handleDownload = async () => {
+  const handleDownloadMP3 = async () => {
     if (!videoId) {
       toast({
         title: "Error",
@@ -30,7 +35,7 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
     setIsDownloading(true);
     
     try {
-      const { data, error } = await supabase.functions.invoke('youtube-download', {
+      const { data, error } = await supabase.functions.invoke('youtube-download-mp3', {
         body: { videoId, title },
       });
 
@@ -38,25 +43,66 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
         console.error('Download error:', error);
         toast({
           title: "Download failed",
-          description: error.message || "Failed to initiate download",
+          description: "Opening download page in new tab",
           variant: "destructive",
         });
+        window.open(`https://www.y2mate.com/youtube/${videoId}`, '_blank');
         return;
       }
 
       console.log('Download response:', data);
 
-      // Open YouTube link in new tab (user can use browser extensions for download)
-      if (data.youtubeUrl) {
-        window.open(data.youtubeUrl, '_blank');
+      if (data.downloadUrl) {
+        window.open(data.downloadUrl, '_blank');
+        toast({
+          title: "Opening download page",
+          description: "Select MP3 format and quality to download",
+        });
       }
-
-      toast({
-        title: "Opening YouTube",
-        description: "Use a browser extension or online converter to download MP3",
-      });
     } catch (error: any) {
       console.error('Download exception:', error);
+      window.open(`https://www.y2mate.com/youtube/${videoId}`, '_blank');
+      toast({
+        title: "Opening download page",
+        description: "Select MP3 format to download audio",
+      });
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  const handleDownloadMP4 = async () => {
+    if (!videoId) {
+      toast({
+        title: "Error",
+        description: "Video ID not available",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsDownloading(true);
+    
+    try {
+      const { data, error } = await supabase.functions.invoke('youtube-download-mp4', {
+        body: { videoId, title },
+      });
+
+      if (error) {
+        console.error('Quality fetch error:', error);
+        toast({
+          title: "Error",
+          description: "Failed to fetch quality options",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      console.log('Quality options:', data);
+      setQualityOptions(data.qualityOptions || []);
+      setIsQualitySelectorOpen(true);
+    } catch (error: any) {
+      console.error('Quality fetch exception:', error);
       toast({
         title: "Error",
         description: "An unexpected error occurred",
@@ -67,13 +113,23 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
     }
   };
 
+  const handleQualitySelect = (quality: string) => {
+    const downloadUrl = `https://www.y2mate.com/youtube/${videoId}`;
+    window.open(downloadUrl, '_blank');
+    toast({
+      title: "Opening download page",
+      description: `Select ${quality}p MP4 to download video`,
+    });
+  };
+
   const handlePlay = () => {
     if (videoId) {
-      window.open(`https://www.youtube.com/watch?v=${videoId}`, '_blank');
+      setIsPlayerOpen(true);
     } else {
       toast({
-        title: "Playing",
-        description: `Now playing "${title}"`,
+        title: "Error",
+        description: "Video not available",
+        variant: "destructive",
       });
     }
   };
@@ -90,7 +146,6 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
             url: shareUrl,
           });
         } catch (error) {
-          // User cancelled or share failed
           copyToClipboard(shareUrl);
         }
       } else {
@@ -108,6 +163,21 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
   };
 
   return (
+    <>
+      <VideoPlayer 
+        videoId={videoId || ''} 
+        title={title} 
+        isOpen={isPlayerOpen} 
+        onClose={() => setIsPlayerOpen(false)} 
+      />
+      <QualitySelector
+        isOpen={isQualitySelectorOpen}
+        onClose={() => setIsQualitySelectorOpen(false)}
+        qualityOptions={qualityOptions}
+        onSelectQuality={handleQualitySelect}
+        title={title}
+      />
+    
     <Card className="group overflow-hidden shadow-card hover:shadow-glow transition-smooth bg-card border-border">
       <div className="relative aspect-square overflow-hidden">
         <img
@@ -115,15 +185,15 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
           alt={title}
           className="w-full h-full object-cover transition-smooth group-hover:scale-110"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-smooth">
-          <div className="absolute bottom-4 left-4 right-4 flex items-center justify-center gap-2">
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-smooth">
+          <div className="absolute inset-0 flex items-center justify-center">
             <Button
               size="icon"
               variant="secondary"
-              className="rounded-full bg-white/90 hover:bg-white"
+              className="rounded-full bg-primary/90 hover:bg-primary text-primary-foreground w-16 h-16"
               onClick={handlePlay}
             >
-              <Play className="w-4 h-4" />
+              <Play className="w-8 h-8 fill-current" />
             </Button>
           </div>
         </div>
@@ -137,24 +207,38 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
           {artist}
         </p>
         
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-2">
           <Button
             size="sm"
-            className="flex-1 gradient-primary text-white font-medium rounded-full hover:opacity-90"
-            onClick={handleDownload}
-            disabled={isDownloading}
+            className="w-full gradient-primary text-white font-medium rounded-full hover:opacity-90"
+            onClick={handlePlay}
           >
-            <Download className="w-4 h-4 mr-2" />
-            {isDownloading ? "Processing..." : "Download"}
+            <Play className="w-4 h-4 mr-2" />
+            Play Music
           </Button>
-          <Button
-            size="icon"
-            variant="outline"
-            className="rounded-full"
-            onClick={handleShare}
-          >
-            <Share2 className="w-4 h-4" />
-          </Button>
+          
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              onClick={handleDownloadMP3}
+              disabled={isDownloading}
+            >
+              <Download className="w-4 h-4 mr-1" />
+              MP3
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              onClick={handleDownloadMP4}
+              disabled={isDownloading}
+            >
+              <Video className="w-4 h-4 mr-1" />
+              MP4
+            </Button>
+          </div>
         </div>
         
         {duration && (
@@ -164,6 +248,7 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
         )}
       </div>
     </Card>
+    </>
   );
 };
 

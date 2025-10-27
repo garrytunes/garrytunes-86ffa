@@ -5,3 +5,12 @@ verify_jwt = false
 
 [functions.youtube-download]
 verify_jwt = false
+
+[functions.youtube-trending]
+verify_jwt = false
+
+[functions.youtube-download-mp3]
+verify_jwt = false
+
+[functions.youtube-download-mp4]
+verify_jwt = false
