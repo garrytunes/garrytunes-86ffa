@@ -90,16 +90,38 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
       return;
     }
 
+    // Open quality selector instead of downloading directly
+    const qualities = [
+      { quality: '480p', resolution: '854x480', value: '480' },
+      { quality: '720p', resolution: '1280x720', value: '720' },
+      { quality: '1080p', resolution: '1920x1080', value: '1080' },
+    ];
+    
+    setQualityOptions(qualities);
+    setIsQualitySelectorOpen(true);
+  };
+
+  const handleQualitySelect = async (quality: string) => {
+    if (!videoId) {
+      toast({
+        title: "Error",
+        description: "Video ID not available",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsQualitySelectorOpen(false);
     setIsDownloading(true);
     
     toast({
       title: "Preparing download...",
-      description: "Fetching MP4 file",
+      description: `Fetching MP4 file in ${quality}p quality`,
     });
     
     try {
       const { data, error } = await supabase.functions.invoke('youtube-download-mp4', {
-        body: { videoId, title },
+        body: { videoId, title, quality },
       });
 
       if (error) {
@@ -136,11 +158,6 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
     } finally {
       setIsDownloading(false);
     }
-  };
-
-  const handleQualitySelect = (quality: string) => {
-    // This is no longer used since we download directly
-    // Keeping for backwards compatibility
   };
 
   const handlePlay = () => {

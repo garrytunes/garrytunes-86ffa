@@ -23,72 +23,44 @@ serve(async (req) => {
 
     console.log(`MP3 download requested for video: ${videoId}, title: ${title}`);
 
-    // Use cobalt.tools API to get direct download link
     const youtubeUrl = `https://www.youtube.com/watch?v=${videoId}`;
     
     try {
-      const cobaltResponse = await fetch('https://api.cobalt.tools/api/json', {
-        method: 'POST',
+      // Use loader.to API (video-download-api.com)
+      const apiUrl = `https://video-download-api.com/api/stream?url=${encodeURIComponent(youtubeUrl)}&format=mp3`;
+      
+      console.log('Requesting MP3 from loader.to API:', apiUrl);
+      
+      const response = await fetch(apiUrl, {
+        method: 'GET',
         headers: {
           'Accept': 'application/json',
-          'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          url: youtubeUrl,
-          vCodec: 'h264',
-          vQuality: '720',
-          aFormat: 'mp3',
-          isAudioOnly: true
-        })
       });
 
-      const cobaltData = await cobaltResponse.json();
-      console.log('Cobalt API response:', cobaltData);
+      if (response.ok) {
+        const data = await response.json();
+        console.log('Loader.to API response:', data);
 
-      if (cobaltData.status === 'redirect' || cobaltData.status === 'stream') {
-        const downloadUrl = cobaltData.url;
-        
-        return new Response(
-          JSON.stringify({ 
-            success: true,
-            videoId,
-            title,
-            downloadUrl,
-            format: 'mp3'
-          }),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-
-      throw new Error('Could not get download link from cobalt');
-      
-    } catch (cobaltError) {
-      console.error('Cobalt API error:', cobaltError);
-      
-      // Try alternative API
-      try {
-        const altResponse = await fetch(`https://api.vevioz.com/api/button/videos/${videoId}`);
-        const altData = await altResponse.json();
-        
-        if (altData.audio && altData.audio.length > 0) {
-          const audioUrl = altData.audio[0].url;
-          
+        if (data.url) {
           return new Response(
             JSON.stringify({ 
               success: true,
               videoId,
               title,
-              downloadUrl: audioUrl,
+              downloadUrl: data.url,
               format: 'mp3'
             }),
             { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
-      } catch (altError) {
-        console.error('Alternative API error:', altError);
       }
+
+      throw new Error('Could not get download link from loader.to');
       
-      throw new Error('All download services failed');
+    } catch (error) {
+      console.error('Loader.to API error:', error);
+      throw new Error('Download service failed');
     }
 
   } catch (error) {
