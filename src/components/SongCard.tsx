@@ -36,7 +36,7 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
     
     toast({
       title: "Preparing download...",
-      description: "Getting download link",
+      description: "Opening MP3 converter",
     });
     
     try {
@@ -49,27 +49,13 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
         throw error;
       }
 
-      console.log('MP3 download response:', data);
+      console.log('MP3 converter response:', data);
 
-      if (data.downloadUrl) {
-        // Create a hidden anchor element to trigger download
-        const link = document.createElement('a');
-        link.href = data.downloadUrl;
-        link.download = `${title.replace(/[^a-z0-9]/gi, '_')}.mp3`;
-        link.setAttribute('type', 'audio/mpeg');
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        
-        toast({
-          title: "Download started",
-          description: "Your MP3 file is downloading",
-        });
-      } else if (data.requiresManualDownload) {
-        window.open(data.converterUrl, '_blank');
+      if (data.recommendedConverter) {
+        window.open(data.recommendedConverter.url, '_blank');
         toast({
           title: "Download page opened",
-          description: "Click 'Convert' to download MP3",
+          description: "Select MP3 format and quality (128kbps or 320kbps recommended)",
         });
       }
     } catch (error: any) {
@@ -133,69 +119,18 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
     }
   };
 
-  const handleQualitySelect = async (quality: string) => {
+  const handleQualitySelect = (quality: string) => {
+    const downloadUrl = `https://www.y2mate.com/youtube/${videoId}`;
+    window.open(downloadUrl, '_blank');
+    
     const qualityInfo = qualityOptions.find(q => q.value === quality);
     const sizeInfo = qualityInfo ? ` (${qualityInfo.estimatedSize})` : '';
     
-    setIsDownloading(true);
     toast({
-      title: "Preparing download...",
-      description: `Getting ${quality}p MP4 link`,
+      title: "Download page opened",
+      description: `Select ${quality}p MP4 format to download${sizeInfo}`,
+      duration: 5000,
     });
-
-    try {
-      // Try to get direct download link from API
-      const youtubeUrl = `https://www.youtube.com/watch?v=${videoId}`;
-      const response = await fetch('https://api.cobalt.tools/api/json', {
-        method: 'POST',
-        headers: {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          url: youtubeUrl,
-          vCodec: 'h264',
-          vQuality: quality,
-          aFormat: 'mp3',
-          filenamePattern: 'basic',
-          isAudioOnly: false
-        })
-      });
-
-      const data = await response.json();
-
-      if (data.status === 'redirect' || data.status === 'stream') {
-        // Create download link
-        const link = document.createElement('a');
-        link.href = data.url;
-        link.download = `${title.replace(/[^a-z0-9]/gi, '_')}_${quality}p.mp4`;
-        link.setAttribute('type', 'video/mp4');
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        
-        toast({
-          title: "Download started",
-          description: `Your ${quality}p MP4 file is downloading${sizeInfo}`,
-          duration: 5000,
-        });
-      } else {
-        throw new Error('Could not get direct download link');
-      }
-    } catch (error) {
-      console.error('Direct download failed:', error);
-      // Fallback to converter page
-      const downloadUrl = `https://www.y2mate.com/youtube/${videoId}`;
-      window.open(downloadUrl, '_blank');
-      
-      toast({
-        title: "Download page opened",
-        description: `Select ${quality}p MP4 format to download${sizeInfo}`,
-        duration: 5000,
-      });
-    } finally {
-      setIsDownloading(false);
-    }
   };
 
   const handlePlay = () => {
