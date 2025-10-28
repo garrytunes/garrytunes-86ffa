@@ -61,10 +61,10 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
     } catch (error: any) {
       console.error('Download exception:', error);
       // Fallback to direct converter URL
-      window.open(`https://ytmp3.nu/youtube-to-mp3/?url=https://www.youtube.com/watch?v=${videoId}`, '_blank');
+      window.open(`https://y2meta.tube/en/youtube/${videoId}`, '_blank');
       toast({
         title: "Download page opened",
-        description: "Click 'Convert' to download MP3",
+        description: "Select MP3 format and quality to download",
       });
     } finally {
       setIsDownloading(false);
@@ -109,7 +109,7 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
     } catch (error: any) {
       console.error('Quality fetch exception:', error);
       // Fallback to direct download page
-      window.open(`https://www.y2mate.com/youtube/${videoId}`, '_blank');
+      window.open(`https://y2meta.tube/en/youtube/${videoId}`, '_blank');
       toast({
         title: "Download page opened",
         description: "Select MP4 format and quality to download",
@@ -120,7 +120,7 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
   };
 
   const handleQualitySelect = (quality: string) => {
-    const downloadUrl = `https://www.y2mate.com/youtube/${videoId}`;
+    const downloadUrl = `https://y2meta.tube/en/youtube/${videoId}`;
     window.open(downloadUrl, '_blank');
     
     const qualityInfo = qualityOptions.find(q => q.value === quality);

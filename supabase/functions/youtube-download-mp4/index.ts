@@ -75,7 +75,7 @@ serve(async (req) => {
         videoId,
         title,
         qualityOptions,
-        downloadBaseUrl: `https://www.y2mate.com/youtube/${videoId}`,
+        downloadBaseUrl: `https://y2meta.tube/en/youtube/${videoId}`,
         note: 'Select quality to proceed with download'
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

@@ -27,8 +27,8 @@ serve(async (req) => {
     // Multiple reliable converter options
     const converterOptions = [
       {
-        name: 'Y2Mate',
-        url: `https://www.y2mate.com/youtube/${videoId}`,
+        name: 'Y2Meta',
+        url: `https://y2meta.tube/en/youtube/${videoId}`,
         description: 'Select MP3 format and quality'
       },
       {
