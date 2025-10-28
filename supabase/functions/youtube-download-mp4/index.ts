@@ -21,65 +21,78 @@ serve(async (req) => {
       );
     }
 
-    console.log(`MP4 quality options requested for video: ${videoId}, title: ${title}`);
+    console.log(`MP4 download requested for video: ${videoId}, title: ${title}`);
 
-    // Return available quality options with estimated file sizes
-    const qualityOptions = [
-      {
-        quality: '144p',
-        resolution: '256x144',
-        estimatedSize: '10-20 MB (3 min)',
-        bitrate: '200-400 Kbps',
-        value: '144'
-      },
-      {
-        quality: '240p',
-        resolution: '426x240',
-        estimatedSize: '20-40 MB (3 min)',
-        bitrate: '400-700 Kbps',
-        value: '240'
-      },
-      {
-        quality: '360p',
-        resolution: '640x360',
-        estimatedSize: '40-80 MB (3 min)',
-        bitrate: '700-1000 Kbps',
-        value: '360'
-      },
-      {
-        quality: '480p',
-        resolution: '854x480',
-        estimatedSize: '80-150 MB (3 min)',
-        bitrate: '1-1.5 Mbps',
-        value: '480'
-      },
-      {
-        quality: '720p HD',
-        resolution: '1280x720',
-        estimatedSize: '150-300 MB (3 min)',
-        bitrate: '2-3 Mbps',
-        value: '720'
-      },
-      {
-        quality: '1080p Full HD',
-        resolution: '1920x1080',
-        estimatedSize: '300-600 MB (3 min)',
-        bitrate: '4-6 Mbps',
-        value: '1080'
+    // Use cobalt.tools API to get direct download link
+    const youtubeUrl = `https://www.youtube.com/watch?v=${videoId}`;
+    
+    try {
+      const cobaltResponse = await fetch('https://api.cobalt.tools/api/json', {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          url: youtubeUrl,
+          vCodec: 'h264',
+          vQuality: '1080',
+          aFormat: 'mp3',
+          isAudioOnly: false
+        })
+      });
+
+      const cobaltData = await cobaltResponse.json();
+      console.log('Cobalt API response:', cobaltData);
+
+      if (cobaltData.status === 'redirect' || cobaltData.status === 'stream') {
+        const downloadUrl = cobaltData.url;
+        
+        return new Response(
+          JSON.stringify({ 
+            success: true,
+            videoId,
+            title,
+            downloadUrl,
+            format: 'mp4',
+            quality: '1080p'
+          }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
       }
-    ];
 
-    return new Response(
-      JSON.stringify({ 
-        success: true,
-        videoId,
-        title,
-        qualityOptions,
-        downloadBaseUrl: `https://y2meta.tube/en/youtube/${videoId}`,
-        note: 'Select quality to proceed with download'
-      }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+      throw new Error('Could not get download link from cobalt');
+      
+    } catch (cobaltError) {
+      console.error('Cobalt API error:', cobaltError);
+      
+      // Try alternative API
+      try {
+        const altResponse = await fetch(`https://api.vevioz.com/api/button/videos/${videoId}`);
+        const altData = await altResponse.json();
+        
+        if (altData.video && altData.video.length > 0) {
+          const videoUrl = altData.video[0].url;
+          const quality = altData.video[0].quality || '720p';
+          
+          return new Response(
+            JSON.stringify({ 
+              success: true,
+              videoId,
+              title,
+              downloadUrl: videoUrl,
+              format: 'mp4',
+              quality
+            }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+      } catch (altError) {
+        console.error('Alternative API error:', altError);
+      }
+      
+      throw new Error('All download services failed');
+    }
 
   } catch (error) {
     console.error('Error in youtube-download-mp4 function:', error);

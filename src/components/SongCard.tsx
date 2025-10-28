@@ -36,7 +36,7 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
     
     toast({
       title: "Preparing download...",
-      description: "Opening MP3 converter",
+      description: "Fetching MP3 file",
     });
     
     try {
@@ -49,22 +49,31 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
         throw error;
       }
 
-      console.log('MP3 converter response:', data);
+      console.log('MP3 download response:', data);
 
-      if (data.recommendedConverter) {
-        window.open(data.recommendedConverter.url, '_blank');
+      if (data.downloadUrl) {
+        // Create a hidden anchor element to trigger download
+        const link = document.createElement('a');
+        link.href = data.downloadUrl;
+        link.download = `${title.replace(/[^a-z0-9]/gi, '_')}.mp3`;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
         toast({
-          title: "Download page opened",
-          description: "Select MP3 format and quality (128kbps or 320kbps recommended)",
+          title: "Download started!",
+          description: "Your MP3 is being downloaded",
         });
+      } else {
+        throw new Error('No download URL received');
       }
     } catch (error: any) {
       console.error('Download exception:', error);
-      // Fallback to direct converter URL
-      window.open(`https://y2meta.tube/en/youtube/${videoId}`, '_blank');
       toast({
-        title: "Download page opened",
-        description: "Select MP3 format and quality to download",
+        title: "Download failed",
+        description: "Could not download MP3. Please try again.",
+        variant: "destructive",
       });
     } finally {
       setIsDownloading(false);
@@ -84,8 +93,8 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
     setIsDownloading(true);
     
     toast({
-      title: "Loading quality options...",
-      description: "Please wait",
+      title: "Preparing download...",
+      description: "Fetching MP4 file",
     });
     
     try {
@@ -94,25 +103,35 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
       });
 
       if (error) {
-        console.error('Quality fetch error:', error);
+        console.error('Download error:', error);
         throw error;
       }
 
-      console.log('Quality options:', data);
-      setQualityOptions(data.qualityOptions || []);
-      setIsQualitySelectorOpen(true);
-      
-      toast({
-        title: "Select quality",
-        description: "Choose your preferred video quality",
-      });
+      console.log('MP4 download response:', data);
+
+      if (data.downloadUrl) {
+        // Create a hidden anchor element to trigger download
+        const link = document.createElement('a');
+        link.href = data.downloadUrl;
+        link.download = `${title.replace(/[^a-z0-9]/gi, '_')}.mp4`;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        toast({
+          title: "Download started!",
+          description: `Your MP4 (${data.quality || 'HD'}) is being downloaded`,
+        });
+      } else {
+        throw new Error('No download URL received');
+      }
     } catch (error: any) {
-      console.error('Quality fetch exception:', error);
-      // Fallback to direct download page
-      window.open(`https://y2meta.tube/en/youtube/${videoId}`, '_blank');
+      console.error('Download exception:', error);
       toast({
-        title: "Download page opened",
-        description: "Select MP4 format and quality to download",
+        title: "Download failed",
+        description: "Could not download MP4. Please try again.",
+        variant: "destructive",
       });
     } finally {
       setIsDownloading(false);
@@ -120,17 +139,8 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
   };
 
   const handleQualitySelect = (quality: string) => {
-    const downloadUrl = `https://y2meta.tube/en/youtube/${videoId}`;
-    window.open(downloadUrl, '_blank');
-    
-    const qualityInfo = qualityOptions.find(q => q.value === quality);
-    const sizeInfo = qualityInfo ? ` (${qualityInfo.estimatedSize})` : '';
-    
-    toast({
-      title: "Download page opened",
-      description: `Select ${quality}p MP4 format to download${sizeInfo}`,
-      duration: 5000,
-    });
+    // This is no longer used since we download directly
+    // Keeping for backwards compatibility
   };
 
   const handlePlay = () => {
