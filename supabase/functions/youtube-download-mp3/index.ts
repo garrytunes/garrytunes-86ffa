@@ -24,31 +24,37 @@ serve(async (req) => {
     console.log(`MP3 download requested for video: ${videoId}, title: ${title}`);
 
     const youtubeUrl = `https://www.youtube.com/watch?v=${videoId}`;
+    const rapidApiKey = Deno.env.get('RAPIDAPI_KEY');
+    
+    if (!rapidApiKey) {
+      throw new Error('RAPIDAPI_KEY not configured');
+    }
     
     try {
-      // Use loader.to API (video-download-api.com)
-      const apiUrl = `https://video-download-api.com/api/stream?url=${encodeURIComponent(youtubeUrl)}&format=mp3`;
+      // Use RapidAPI YouTube downloader
+      const apiUrl = `https://youtube-mp36.p.rapidapi.com/dl?id=${videoId}`;
       
-      console.log('Requesting MP3 from loader.to API:', apiUrl);
+      console.log('Requesting MP3 from RapidAPI:', apiUrl);
       
       const response = await fetch(apiUrl, {
         method: 'GET',
         headers: {
-          'Accept': 'application/json',
+          'X-RapidAPI-Key': rapidApiKey,
+          'X-RapidAPI-Host': 'youtube-mp36.p.rapidapi.com'
         },
       });
 
       if (response.ok) {
         const data = await response.json();
-        console.log('Loader.to API response:', data);
+        console.log('RapidAPI response:', data);
 
-        if (data.url) {
+        if (data.link) {
           return new Response(
             JSON.stringify({ 
               success: true,
               videoId,
               title,
-              downloadUrl: data.url,
+              downloadUrl: data.link,
               format: 'mp3'
             }),
             { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -56,10 +62,10 @@ serve(async (req) => {
         }
       }
 
-      throw new Error('Could not get download link from loader.to');
+      throw new Error('Could not get download link from RapidAPI');
       
     } catch (error) {
-      console.error('Loader.to API error:', error);
+      console.error('RapidAPI error:', error);
       throw new Error('Download service failed');
     }
 
