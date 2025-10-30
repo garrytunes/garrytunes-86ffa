@@ -31,39 +31,55 @@ serve(async (req) => {
     }
     
     try {
-      // Use RapidAPI YouTube downloader for MP4
-      const apiUrl = `https://youtube-mp36.p.rapidapi.com/dl?id=${videoId}&q=${quality}p`;
+      // Use YT Video & Audio Downloader API
+      const apiUrl = 'https://yt-video-audio-downloader-api.p.rapidapi.com/v1/download';
       
-      console.log('Requesting MP4 from RapidAPI:', apiUrl);
+      console.log('Requesting MP4 download for:', youtubeUrl, 'quality:', quality);
       
       const response = await fetch(apiUrl, {
-        method: 'GET',
+        method: 'POST',
         headers: {
+          'Content-Type': 'application/json',
           'X-RapidAPI-Key': rapidApiKey,
-          'X-RapidAPI-Host': 'youtube-mp36.p.rapidapi.com'
+          'X-RapidAPI-Host': 'yt-video-audio-downloader-api.p.rapidapi.com'
         },
+        body: JSON.stringify({
+          url: youtubeUrl,
+          format: 'mp4',
+          quality: parseInt(quality)
+        })
       });
 
       if (response.ok) {
         const data = await response.json();
         console.log('RapidAPI response:', data);
 
-        if (data.link) {
+        // The API might return different response structures
+        const downloadUrl = data.downloadUrl || data.url || data.link || data.download_url;
+        
+        if (downloadUrl) {
           return new Response(
             JSON.stringify({ 
               success: true,
               videoId,
               title,
-              downloadUrl: data.link,
+              downloadUrl,
               format: 'mp4',
               quality: quality === '1080' ? '1080p' : quality === '720' ? '720p' : quality === '480' ? '480p' : quality
             }),
             { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
+        
+        // Log full response if download URL not found
+        console.error('Download URL not found in response:', JSON.stringify(data));
+      } else {
+        const errorText = await response.text();
+        console.error('API error response:', errorText);
+        throw new Error(`API returned status ${response.status}: ${errorText}`);
       }
 
-      throw new Error('Could not get download link from RapidAPI');
+      throw new Error('Could not get download link from API');
       
     } catch (error) {
       console.error('RapidAPI error:', error);
