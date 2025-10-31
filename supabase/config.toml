@@ -14,3 +14,9 @@ verify_jwt = false
 
 [functions.youtube-download-mp4]
 verify_jwt = false
+
+[functions.download-audio]
+verify_jwt = false
+
+[functions.download-video]
+verify_jwt = false
