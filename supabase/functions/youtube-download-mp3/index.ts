@@ -51,12 +51,32 @@ serve(async (req) => {
 
       if (response.ok) {
         const data = await response.json();
-        console.log('RapidAPI response:', data);
+        console.log('RapidAPI full response:', JSON.stringify(data, null, 2));
 
-        // The API might return different response structures
-        const downloadUrl = data.downloadUrl || data.url || data.link || data.download_url;
+        // Try multiple possible response structures
+        let downloadUrl = null;
+        
+        // Check various possible response formats
+        if (data.downloadUrl) {
+          downloadUrl = data.downloadUrl;
+        } else if (data.url) {
+          downloadUrl = data.url;
+        } else if (data.link) {
+          downloadUrl = data.link;
+        } else if (data.download_url) {
+          downloadUrl = data.download_url;
+        } else if (data.data?.downloadUrl) {
+          downloadUrl = data.data.downloadUrl;
+        } else if (data.data?.url) {
+          downloadUrl = data.data.url;
+        } else if (data.result?.downloadUrl) {
+          downloadUrl = data.result.downloadUrl;
+        } else if (data.result?.url) {
+          downloadUrl = data.result.url;
+        }
         
         if (downloadUrl) {
+          console.log('Successfully extracted download URL:', downloadUrl);
           return new Response(
             JSON.stringify({ 
               success: true,
@@ -70,14 +90,13 @@ serve(async (req) => {
         }
         
         // Log full response if download URL not found
-        console.error('Download URL not found in response:', JSON.stringify(data));
+        console.error('Download URL not found in response. Full response:', JSON.stringify(data, null, 2));
+        throw new Error('Download URL not found in API response. Response structure: ' + JSON.stringify(Object.keys(data)));
       } else {
         const errorText = await response.text();
-        console.error('API error response:', errorText);
-        throw new Error(`API returned status ${response.status}: ${errorText}`);
+        console.error('API error response (status ' + response.status + '):', errorText);
+        throw new Error(`API request failed with status ${response.status}. Details: ${errorText}`);
       }
-
-      throw new Error('Could not get download link from API');
       
     } catch (error) {
       console.error('RapidAPI error:', error);
