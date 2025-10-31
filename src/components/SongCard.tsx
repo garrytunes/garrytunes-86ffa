@@ -2,10 +2,8 @@ import { Download, Play, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
 import VideoPlayer from "./VideoPlayer";
-import QualitySelector from "./QualitySelector";
 
 interface SongCardProps {
   id?: string;
@@ -17,10 +15,7 @@ interface SongCardProps {
 }
 
 const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardProps) => {
-  const [isDownloading, setIsDownloading] = useState(false);
   const [isPlayerOpen, setIsPlayerOpen] = useState(false);
-  const [isQualitySelectorOpen, setIsQualitySelectorOpen] = useState(false);
-  const [qualityOptions, setQualityOptions] = useState<any[]>([]);
 
   const handleDownloadMP3 = async () => {
     if (!videoId) {
@@ -32,52 +27,17 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
       return;
     }
 
-    setIsDownloading(true);
+    const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+    const downloadUrl = `${supabaseUrl}/functions/v1/download-audio?url=${encodeURIComponent(videoUrl)}`;
     
     toast({
-      title: "Preparing download...",
-      description: "Fetching MP3 file",
+      title: "Download started!",
+      description: "Your MP3 is being downloaded",
     });
     
-    try {
-      const { data, error } = await supabase.functions.invoke('youtube-download-mp3', {
-        body: { videoId, title },
-      });
-
-      if (error) {
-        console.error('Download error:', error);
-        throw error;
-      }
-
-      console.log('MP3 download response:', data);
-
-      if (data.downloadUrl) {
-        // Create a hidden anchor element to trigger download
-        const link = document.createElement('a');
-        link.href = data.downloadUrl;
-        link.download = `${title.replace(/[^a-z0-9]/gi, '_')}.mp3`;
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        
-        toast({
-          title: "Download started!",
-          description: "Your MP3 is being downloaded",
-        });
-      } else {
-        throw new Error('No download URL received');
-      }
-    } catch (error: any) {
-      console.error('Download exception:', error);
-      toast({
-        title: "Download failed",
-        description: "Could not download MP3. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsDownloading(false);
-    }
+    // Open the download URL in a new window to trigger download
+    window.open(downloadUrl, '_blank');
   };
 
   const handleDownloadMP4 = async () => {
@@ -90,75 +50,19 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
       return;
     }
 
-    // Open quality selector instead of downloading directly
-    const qualities = [
-      { quality: '480p', resolution: '854x480', value: '480' },
-      { quality: '720p', resolution: '1280x720', value: '720' },
-      { quality: '1080p', resolution: '1920x1080', value: '1080' },
-    ];
-    
-    setQualityOptions(qualities);
-    setIsQualitySelectorOpen(true);
-  };
-
-  const handleQualitySelect = async (quality: string) => {
-    if (!videoId) {
-      toast({
-        title: "Error",
-        description: "Video ID not available",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setIsQualitySelectorOpen(false);
-    setIsDownloading(true);
+    const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+    const downloadUrl = `${supabaseUrl}/functions/v1/download-video?url=${encodeURIComponent(videoUrl)}`;
     
     toast({
-      title: "Preparing download...",
-      description: `Fetching MP4 file in ${quality}p quality`,
+      title: "Download started!",
+      description: "Your MP4 is being downloaded",
     });
     
-    try {
-      const { data, error } = await supabase.functions.invoke('youtube-download-mp4', {
-        body: { videoId, title, quality },
-      });
-
-      if (error) {
-        console.error('Download error:', error);
-        throw error;
-      }
-
-      console.log('MP4 download response:', data);
-
-      if (data.downloadUrl) {
-        // Create a hidden anchor element to trigger download
-        const link = document.createElement('a');
-        link.href = data.downloadUrl;
-        link.download = `${title.replace(/[^a-z0-9]/gi, '_')}.mp4`;
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        
-        toast({
-          title: "Download started!",
-          description: `Your MP4 (${data.quality || 'HD'}) is being downloaded`,
-        });
-      } else {
-        throw new Error('No download URL received');
-      }
-    } catch (error: any) {
-      console.error('Download exception:', error);
-      toast({
-        title: "Download failed",
-        description: "Could not download MP4. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsDownloading(false);
-    }
+    // Open the download URL in a new window to trigger download
+    window.open(downloadUrl, '_blank');
   };
+
 
   const handlePlay = () => {
     if (videoId) {
@@ -208,13 +112,6 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
         isOpen={isPlayerOpen} 
         onClose={() => setIsPlayerOpen(false)} 
       />
-      <QualitySelector
-        isOpen={isQualitySelectorOpen}
-        onClose={() => setIsQualitySelectorOpen(false)}
-        qualityOptions={qualityOptions}
-        onSelectQuality={handleQualitySelect}
-        title={title}
-      />
     
     <Card className="group overflow-hidden shadow-card hover:shadow-glow transition-smooth bg-card border-border">
       <div className="relative aspect-square overflow-hidden">
@@ -261,7 +158,6 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
               variant="outline"
               className="rounded-full"
               onClick={handleDownloadMP3}
-              disabled={isDownloading}
             >
               <Download className="w-4 h-4 mr-1" />
               MP3
@@ -271,7 +167,6 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
               variant="outline"
               className="rounded-full"
               onClick={handleDownloadMP4}
-              disabled={isDownloading}
             >
               <Video className="w-4 h-4 mr-1" />
               MP4
