@@ -24,21 +24,23 @@ serve(async (req) => {
 
     console.log(`Video download requested for: ${videoUrl}`);
 
-    // Here you would integrate with your actual download service
-    // For now, this redirects to the backend download route
-    // The actual implementation would depend on your backend setup
+    // Extract video ID from YouTube URL
+    const videoIdMatch = videoUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\n?#]+)/);
+    if (!videoIdMatch) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid YouTube URL' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const videoId = videoIdMatch[1];
     
-    return new Response(
-      JSON.stringify({ 
-        success: true,
-        message: 'Video download initiated',
-        url: videoUrl 
-      }),
-      { 
-        status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-      }
-    );
+    // Use a free download service that supports direct downloads
+    // Format: https://loader.to/ajax/download.php?format=mp4&url=VIDEO_URL
+    const downloadServiceUrl = `https://loader.to/ajax/download.php?format=mp4&url=${encodeURIComponent(videoUrl)}`;
+    
+    // Redirect to the download service
+    return Response.redirect(downloadServiceUrl, 302);
 
   } catch (error) {
     console.error('Error in download-video function:', error);
