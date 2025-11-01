@@ -42,6 +42,7 @@ serve(async (req) => {
   try {
     const url = new URL(req.url);
     const videoUrl = url.searchParams.get('url');
+    const quality = url.searchParams.get('quality') || '1080';
     
     if (!videoUrl) {
       return new Response(
@@ -57,17 +58,17 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Video download requested for: ${videoUrl}`);
+    console.log(`Video download requested for: ${videoUrl} at ${quality}p quality`);
 
     // Initiate download with video-download-api.com
     const downloadUrl = `${API_BASE_URL}/ajax/download.php?${new URLSearchParams({
-      format: '1080',
+      format: quality,
       url: videoUrl,
       apikey: API_KEY,
       audio_quality: '128'
     })}`;
 
-    console.log('Initiating download...');
+    console.log(`Initiating download with quality: ${quality}p...`);
     const response = await fetch(downloadUrl);
     const data = await response.json();
 

@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { useState } from "react";
 import VideoPlayer from "./VideoPlayer";
+import QualitySelector from "./QualitySelector";
 
 interface SongCardProps {
   id?: string;
@@ -16,6 +17,18 @@ interface SongCardProps {
 
 const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardProps) => {
   const [isPlayerOpen, setIsPlayerOpen] = useState(false);
+  const [isQualitySelectorOpen, setIsQualitySelectorOpen] = useState(false);
+
+  const qualityOptions = [
+    { quality: "4K (2160p)", resolution: "3840x2160", estimatedSize: "~500MB", bitrate: "High", value: "2160" },
+    { quality: "1440p", resolution: "2560x1440", estimatedSize: "~300MB", bitrate: "High", value: "1440" },
+    { quality: "1080p (Full HD)", resolution: "1920x1080", estimatedSize: "~150MB", bitrate: "High", value: "1080" },
+    { quality: "720p (HD)", resolution: "1280x720", estimatedSize: "~80MB", bitrate: "Medium", value: "720" },
+    { quality: "480p", resolution: "854x480", estimatedSize: "~40MB", bitrate: "Medium", value: "480" },
+    { quality: "360p", resolution: "640x360", estimatedSize: "~20MB", bitrate: "Low", value: "360" },
+    { quality: "240p", resolution: "426x240", estimatedSize: "~10MB", bitrate: "Low", value: "240" },
+    { quality: "144p", resolution: "256x144", estimatedSize: "~5MB", bitrate: "Low", value: "144" },
+  ];
 
   const handleDownloadMP3 = async () => {
     if (!videoId) {
@@ -40,7 +53,7 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
     window.open(downloadUrl, '_blank');
   };
 
-  const handleDownloadMP4 = async () => {
+  const handleDownloadMP4 = async (quality: string) => {
     if (!videoId) {
       toast({
         title: "Error",
@@ -52,15 +65,27 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
 
     const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-    const downloadUrl = `${supabaseUrl}/functions/v1/download-video?url=${encodeURIComponent(videoUrl)}`;
+    const downloadUrl = `${supabaseUrl}/functions/v1/download-video?url=${encodeURIComponent(videoUrl)}&quality=${quality}`;
     
     toast({
       title: "Download started!",
-      description: "Your MP4 is being downloaded",
+      description: `Downloading ${quality}p MP4...`,
     });
     
     // Open the download URL in a new window to trigger download
     window.open(downloadUrl, '_blank');
+  };
+
+  const handleMP4ButtonClick = () => {
+    if (!videoId) {
+      toast({
+        title: "Error",
+        description: "Video ID not available",
+        variant: "destructive",
+      });
+      return;
+    }
+    setIsQualitySelectorOpen(true);
   };
 
 
@@ -111,6 +136,14 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
         title={title} 
         isOpen={isPlayerOpen} 
         onClose={() => setIsPlayerOpen(false)} 
+      />
+      
+      <QualitySelector
+        isOpen={isQualitySelectorOpen}
+        onClose={() => setIsQualitySelectorOpen(false)}
+        qualityOptions={qualityOptions}
+        onSelectQuality={handleDownloadMP4}
+        title={title}
       />
     
     <Card className="group overflow-hidden shadow-card hover:shadow-glow transition-smooth bg-card border-border">
@@ -166,7 +199,7 @@ const SongCard = ({ id, title, artist, thumbnail, duration, videoId }: SongCardP
               size="sm"
               variant="outline"
               className="rounded-full"
-              onClick={handleDownloadMP4}
+              onClick={handleMP4ButtonClick}
             >
               <Video className="w-4 h-4 mr-1" />
               MP4
