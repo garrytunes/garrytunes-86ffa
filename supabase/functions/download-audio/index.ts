@@ -6,6 +6,32 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+const API_KEY = Deno.env.get('VIDEO_DOWNLOAD_API_KEY');
+const API_BASE_URL = 'https://p.savenow.to';
+
+async function pollProgress(jobId: string, maxAttempts = 30): Promise<string> {
+  for (let i = 0; i < maxAttempts; i++) {
+    const progressUrl = `${API_BASE_URL}/ajax/progress?id=${jobId}`;
+    const response = await fetch(progressUrl);
+    const data = await response.json();
+    
+    console.log(`Progress check ${i + 1}: ${data.progress}/1000 - ${data.text}`);
+    
+    if (data.success === 1 && data.progress === 1000 && data.download_url) {
+      return data.download_url;
+    }
+    
+    if (data.success === 0) {
+      throw new Error(data.text || 'Download failed');
+    }
+    
+    // Wait 2 seconds before next check
+    await new Promise(resolve => setTimeout(resolve, 2000));
+  }
+  
+  throw new Error('Download timeout - please try again');
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -22,25 +48,40 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Audio download requested for: ${videoUrl}`);
-
-    // Extract video ID from YouTube URL
-    const videoIdMatch = videoUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\n?#]+)/);
-    if (!videoIdMatch) {
+    if (!API_KEY) {
       return new Response(
-        JSON.stringify({ error: 'Invalid YouTube URL' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        JSON.stringify({ error: 'API key not configured' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    const videoId = videoIdMatch[1];
+    console.log(`Audio download requested for: ${videoUrl}`);
+
+    // Initiate download with video-download-api.com
+    const downloadUrl = `${API_BASE_URL}/ajax/download.php?${new URLSearchParams({
+      format: 'mp3',
+      url: videoUrl,
+      apikey: API_KEY,
+      audio_quality: '320'
+    })}`;
+
+    console.log('Initiating download...');
+    const response = await fetch(downloadUrl);
+    const data = await response.json();
+
+    if (!data.success || !data.id) {
+      throw new Error('Failed to initiate download');
+    }
+
+    console.log(`Download initiated with ID: ${data.id}`);
+
+    // Poll for download completion
+    const finalDownloadUrl = await pollProgress(data.id);
     
-    // Use a free download service that supports direct downloads
-    // Format: https://loader.to/ajax/download.php?format=mp3&url=VIDEO_URL
-    const downloadServiceUrl = `https://loader.to/ajax/download.php?format=mp3&url=${encodeURIComponent(videoUrl)}`;
+    console.log('Download ready, redirecting...');
     
-    // Redirect to the download service
-    return Response.redirect(downloadServiceUrl, 302);
+    // Redirect to the final download URL
+    return Response.redirect(finalDownloadUrl, 302);
 
   } catch (error) {
     console.error('Error in download-audio function:', error);
