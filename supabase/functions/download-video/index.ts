@@ -9,7 +9,7 @@ const corsHeaders = {
 const API_KEY = Deno.env.get('VIDEO_DOWNLOAD_API_KEY');
 const API_BASE_URL = 'https://p.savenow.to';
 
-async function pollProgress(jobId: string, maxAttempts = 30): Promise<string> {
+async function pollProgress(jobId: string, maxAttempts = 60): Promise<string> {
   for (let i = 0; i < maxAttempts; i++) {
     const progressUrl = `${API_BASE_URL}/ajax/progress?id=${jobId}`;
     const response = await fetch(progressUrl);
@@ -17,16 +17,18 @@ async function pollProgress(jobId: string, maxAttempts = 30): Promise<string> {
     
     console.log(`Progress check ${i + 1}: ${data.progress}/1000 - ${data.text}`);
     
-    if (data.success === 1 && data.progress === 1000 && data.download_url) {
+    // Check if download is complete
+    if (data.progress === 1000 && data.download_url) {
       return data.download_url;
     }
     
-    if (data.success === 0) {
+    // Only throw error if there's an actual failure message (not just initializing)
+    if (data.text && data.text.toLowerCase().includes('error') || data.text && data.text.toLowerCase().includes('failed')) {
       throw new Error(data.text || 'Download failed');
     }
     
-    // Wait 2 seconds before next check
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    // Wait 3 seconds before next check
+    await new Promise(resolve => setTimeout(resolve, 3000));
   }
   
   throw new Error('Download timeout - please try again');
