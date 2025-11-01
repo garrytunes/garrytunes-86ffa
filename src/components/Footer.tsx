@@ -33,22 +33,22 @@ const Footer = () => {
             <h3 className="font-semibold mb-4">Quick Links</h3>
             <ul className="space-y-2 text-muted-foreground">
               <li>
-                <a href="#" className="hover:text-primary transition-smooth">
+                <a href="/" className="hover:text-primary transition-smooth">
                   Home
                 </a>
               </li>
               <li>
-                <a href="#" className="hover:text-primary transition-smooth">
+                <a href="/#trending" className="hover:text-primary transition-smooth">
                   Trending
                 </a>
               </li>
               <li>
-                <a href="#" className="hover:text-primary transition-smooth">
+                <a href="/about" className="hover:text-primary transition-smooth">
                   About Us
                 </a>
               </li>
               <li>
-                <a href="#" className="hover:text-primary transition-smooth">
+                <a href="/contact" className="hover:text-primary transition-smooth">
                   Contact
                 </a>
               </li>
@@ -60,22 +60,22 @@ const Footer = () => {
             <h3 className="font-semibold mb-4">Legal</h3>
             <ul className="space-y-2 text-muted-foreground">
               <li>
-                <a href="#" className="hover:text-primary transition-smooth">
+                <a href="/terms" className="hover:text-primary transition-smooth">
                   Terms of Service
                 </a>
               </li>
               <li>
-                <a href="#" className="hover:text-primary transition-smooth">
+                <a href="/privacy" className="hover:text-primary transition-smooth">
                   Privacy Policy
                 </a>
               </li>
               <li>
-                <a href="#" className="hover:text-primary transition-smooth">
+                <a href="/dmca" className="hover:text-primary transition-smooth">
                   DMCA Policy
                 </a>
               </li>
               <li>
-                <a href="#" className="hover:text-primary transition-smooth">
+                <a href="/cookies" className="hover:text-primary transition-smooth">
                   Cookie Policy
                 </a>
               </li>

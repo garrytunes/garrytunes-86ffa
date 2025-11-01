@@ -26,7 +26,9 @@ const Index = () => {
       {hasSearched ? (
         <SearchResults results={searchResults} searchQuery={searchQuery} />
       ) : (
-        <TrendingSection />
+        <div id="trending">
+          <TrendingSection />
+        </div>
       )}
       
       <Footer />
